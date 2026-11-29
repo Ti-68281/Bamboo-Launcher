@@ -266,8 +266,8 @@ pnpm dev
 
 ## 联系作者
 
-- Ti68281@xbkjz.icu
-- xiaobao@xbkjz.cn
+- Ti68281@xbyxz.cn
+- xiaobao@xbyxz.cn
 
 官网：[bamboo.xbyxz.cn](https://bamboo.xbyxz.cn/) · GitHub：[Ti-68281/Bamboo-Launcher](https://github.com/Ti-68281/Bamboo-Launcher)
 
