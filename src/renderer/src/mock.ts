@@ -83,6 +83,7 @@ const settings: AppSettings = {
   autoDownloadJava: true,
   autoScanJava: true,
   autoCheckUpdate: true,
+  defaultInstanceDir: '',
   microsoftClientId: '',
   curseForgeEnabled: false,
   showPlayTimeInTitle: true,
@@ -309,7 +310,7 @@ const mods: InstalledMod[] = [
 ]
 
 let bootstrap: Bootstrap = {
-  appVersion: '1.0.1',
+  appVersion: '1.0.2',
   platform: 'win32',
   dataRoot: settings.dataRoot,
   settings,
@@ -334,6 +335,7 @@ const versions: GameVersionInfo[] = [
       releaseTime: new Date(now - index * 24 * DAY * 12).toISOString(),
       url: '',
       installed: ['1.21.4', '1.20.1', '1.12.2'].includes(id),
+      hasInstance: ['1.21.4', '1.20.1', '1.12.2'].includes(id),
     }),
   ),
   ...['24w46a', '24w45a', '24w44a'].map((id, index) => ({
@@ -342,6 +344,7 @@ const versions: GameVersionInfo[] = [
     releaseTime: new Date(now - index * 7 * DAY).toISOString(),
     url: '',
     installed: false,
+    hasInstance: false,
   })),
 ]
 
@@ -615,8 +618,8 @@ const base: Partial<BambooApi> = {
   },
   unmapPort: async () => undefined,
   checkForUpdates: async () => ({
-    currentVersion: '1.0.1',
-    latestVersion: '1.0.1',
+    currentVersion: '1.0.2',
+    latestVersion: '1.0.2',
     available: false,
     source: 'github',
     releaseUrl: 'https://github.com/Ti-68281/Bamboo-Launcher/releases',

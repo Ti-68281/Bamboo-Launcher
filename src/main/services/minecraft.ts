@@ -153,12 +153,16 @@ export class MinecraftService {
   async listVersions(force = false): Promise<GameVersionInfo[]> {
     const manifest = await this.getManifest(force)
     const installed = new Set(await this.installedVersionIds())
+    const instances = this.store.instances
     return manifest.versions.map((v) => ({
       id: v.id,
       type: v.type,
       releaseTime: v.releaseTime,
       url: v.url,
       installed: installed.has(v.id),
+      hasInstance: instances.some(
+        (instance) => instance.versionId === v.id || instance.mcVersion === v.id,
+      ),
     }))
   }
 
@@ -243,16 +247,61 @@ export class MinecraftService {
     detail: string,
     progressRange: [number, number] = [0, 100],
   ): Promise<unknown> {
+    let lastPercent = progressRange[0]
+    let lastReportAt = 0
+    const stagePct: Record<'version' | 'libraries' | 'assets', number> = {
+      version: 0,
+      libraries: 0,
+      assets: 0,
+    }
+
     return task.startAndWait({
-      onUpdate(taskState: { progress: number; total: number; name?: string }) {
-        const total = Number(taskState.total)
-        if (Number.isFinite(total) && total > 0) {
-          const percent =
-            progressRange[0] + (progressRange[1] - progressRange[0]) * (taskState.progress / total)
-          report(percent, `${detail} ${Math.round(percent)}%`)
-        } else {
-          // Keep the UI honest: no fake percentage when the downloader has no total.
+      onUpdate(taskState: {
+        name?: string
+        progress?: number
+        total?: number
+        parent?: unknown
+      }) {
+        // xmcl's root progress is the sum of the currently-known children; the
+        // total grows while assets/libraries are enumerated, so a raw ratio
+        // would hit 100% early and then appear frozen. Read the nearest named
+        // task group instead and blend stable weights.
+        type TaskLike = {
+          name?: string
+          progress?: number
+          total?: number
+          parent?: TaskLike
         }
+        let cursor: TaskLike | undefined = taskState as TaskLike
+        let group: TaskLike | undefined
+        while (cursor) {
+          if (cursor.name === 'version' || cursor.name === 'libraries' || cursor.name === 'assets') {
+            group = cursor
+            break
+          }
+          cursor = cursor.parent as typeof cursor
+        }
+        if (!group?.name || !group.name.match(/^(version|libraries|assets)$/)) return
+        const total = Number(group.total)
+        if (!Number.isFinite(total) || total <= 0) return
+        stagePct[group.name as keyof typeof stagePct] = Math.max(
+          0,
+          Math.min(1, Number(group.progress) / total),
+        )
+        const ratio = Math.max(
+          0,
+          Math.min(
+            1,
+            stagePct.version * 0.18 + stagePct.libraries * 0.55 + stagePct.assets * 0.27,
+          ),
+        )
+        const raw = progressRange[0] + (progressRange[1] - progressRange[0]) * ratio
+        const percent = Math.min(progressRange[1], Math.max(lastPercent, raw))
+        const now = Date.now()
+        if (percent - lastPercent < 0.25 && now - lastReportAt < 220) return
+        lastPercent = percent
+        lastReportAt = now
+        report(percent, `${detail} ${Math.round(percent)}%`)
       },
     })
   }
@@ -411,67 +460,145 @@ export class MinecraftService {
         context.report(1, '读取版本信息…')
         await ensureDir(this.store.paths.shared)
         context.report(3, '开始下载游戏核心、资源与运行库…')
-        const coreTask = installTask(meta, this.store.paths.shared, this.coreDownloadOptions(meta.id))
-        await this.runTask(
-          coreTask as unknown as { startAndWait: (context?: Record<string, unknown>) => Promise<unknown> },
-          context.report,
-          '下载游戏文件',
-          [3, 72],
-        )
+        const startCore = () =>
+          this.runTask(
+            installTask(
+              meta,
+              this.store.paths.shared,
+              this.coreDownloadOptions(meta.id),
+            ) as unknown as {
+              startAndWait: (context?: Record<string, unknown>) => Promise<unknown>
+            },
+            context.report,
+            '下载游戏文件',
+            [3, 72],
+          )
+        try {
+          await startCore()
+        } catch (firstError) {
+          // A single retry is safe: already-downloaded files are revalidated and reused.
+          console.warn('[install] core download failed, retrying once', firstError)
+          context.report(4, '下载中断，正在重试…')
+          await new Promise((resolve) => setTimeout(resolve, 1200))
+          await startCore()
+        }
         context.report(74, '游戏核心安装完成')
+
         let finalVersionId = meta.id
         let finalLoaderVersion = ''
-        if (options.loader !== 'vanilla') {
-          const loaderVersion = options.loaderVersion || (await this.listLoaderVersions(meta.id, options.loader))[0]?.version
-          if (!loaderVersion) throw new Error('没有可用的加载器版本。')
-          finalLoaderVersion = loaderVersion
-          context.report(75, `准备安装 ${labelForLoader(options.loader)} ${loaderVersion}…`)
-          const requiredJava = this.java.fallbackMajor(meta.id)
-          const javaRuntime = await this.java.selectForInstance(
-            options.javaPath,
-            requiredJava,
-            this.store.settings.autoDownloadJava,
-            (progress, _total, detail) => {
-              context.report(75 + progress * 0.1, detail)
-            },
-          )
-          context.report(86, `正在安装 ${labelForLoader(options.loader)} ${loaderVersion}…`)
-          finalVersionId = await this.installLoaderVersion(
-            meta.id,
-            options.loader,
-            loaderVersion,
-            javaRuntime,
-            context,
-            [86, 97],
-          )
-        }
-        context.report(98, '正在创建实例…')
+        let loaderWarning = ''
+        const targetLoader = options.loader
+        const targetLoaderVersion = options.loaderVersion
+
+        // Create a usable vanilla instance as soon as the core is ready. A later
+        // loader failure must never leave the user with a version but no instance.
         if (options.createInstance !== false) {
-          createdInstance = await this.createInstanceRecord({
-            name: options.instanceName?.trim() || `${options.mcVersion} · Bamboo`,
-            mcVersion: meta.id,
-            loaderType: options.loader,
-            loaderVersion: finalLoaderVersion,
-            versionId: finalVersionId,
-          })
+          const create = () =>
+            this.createInstanceRecord({
+              name: options.instanceName?.trim() || `${options.mcVersion} · Bamboo`,
+              mcVersion: meta.id,
+              loaderType: 'vanilla',
+              loaderVersion: '',
+              versionId: meta.id,
+              instanceDir: options.instanceDir || this.store.settings.defaultInstanceDir || undefined,
+            })
+          try {
+            createdInstance = await create()
+          } catch (firstError) {
+            console.warn('[install] instance creation failed, retrying once', firstError)
+            context.report(75, '实例创建失败，正在重试…')
+            await new Promise((resolve) => setTimeout(resolve, 600))
+            createdInstance = await create()
+          }
           context.setMeta({ instanceId: createdInstance.id })
           appEvents.emitBamboo({ type: 'instances-changed' })
+          context.report(76, '实例已创建，继续准备加载器…')
         }
-        context.report(100, '安装完成，可以开始游戏了')
+
+        if (targetLoader !== 'vanilla') {
+          try {
+            const loaderVersion =
+              targetLoaderVersion ||
+              (await this.listLoaderVersions(meta.id, targetLoader))[0]?.version
+            if (!loaderVersion) throw new Error('没有可用的加载器版本。')
+            finalLoaderVersion = loaderVersion
+            context.report(77, `准备安装 ${labelForLoader(targetLoader)} ${loaderVersion}…`)
+            const requiredJava = this.java.fallbackMajor(meta.id)
+            const javaRuntime = await this.java.selectForInstance(
+              options.javaPath,
+              requiredJava,
+              this.store.settings.autoDownloadJava,
+              (progress, _total, detail) => {
+                context.report(Math.max(77, 75 + progress * 0.1), detail)
+              },
+            )
+            context.report(86, `正在安装 ${labelForLoader(targetLoader)} ${loaderVersion}…`)
+            finalVersionId = await this.installLoaderVersion(
+              meta.id,
+              targetLoader,
+              loaderVersion,
+              javaRuntime,
+              context,
+              [86, 97],
+            )
+            if (createdInstance) {
+              createdInstance.versionId = finalVersionId
+              createdInstance.loader = { type: targetLoader, version: finalLoaderVersion }
+              createdInstance.updatedAt = Date.now()
+              await this.store.save()
+              appEvents.emitBamboo({ type: 'instances-changed' })
+            }
+          } catch (loaderError) {
+            if (!createdInstance) throw loaderError
+            // Keep the downloaded core usable as a vanilla instance instead of
+            // failing the whole job and leaving an orphan version.
+            loaderWarning = friendlyError(loaderError)
+            finalVersionId = meta.id
+            finalLoaderVersion = ''
+            createdInstance.versionId = meta.id
+            createdInstance.loader = { type: 'vanilla' }
+            createdInstance.updatedAt = Date.now()
+            await this.store.save()
+            appEvents.emitBamboo({ type: 'instances-changed' })
+            context.report(97, '加载器未完成，已保留原版实例')
+            appEvents.emitBamboo({
+              type: 'toast',
+              payload: {
+                kind: 'warning',
+                title: '加载器安装失败',
+                message: `已保留原版实例，可稍后重试加载器：${loaderWarning}`,
+                actionPage: 'instances',
+              },
+            })
+          }
+        }
+
+        context.report(100, loaderWarning ? '安装完成，已创建原版实例' : '安装完成，可以开始游戏了')
         appEvents.emitBamboo({
           type: 'toast',
           payload: {
             kind: 'success',
-            title: '安装完成',
-            message: createdInstance ? `实例「${createdInstance.name}」已就绪。` : `${meta.id} 已安装。`,
+            title: loaderWarning ? '原版实例已就绪' : '安装完成',
+            message: createdInstance
+              ? `实例「${createdInstance.name}」已创建。`
+              : `${meta.id} 已安装。`,
             actionPage: createdInstance ? 'instances' : 'downloads',
           },
         })
-        return { instanceId: createdInstance?.id, versionId: finalVersionId }
+        return { instanceId: createdInstance?.id, versionId: finalVersionId, loaderWarning }
       } catch (error) {
+        // If an instance was already persisted, keep it. Only orphan files are
+        // left behind if creation itself failed, and that error is surfaced.
         if (createdInstance) {
-          this.store.state.instances = this.store.state.instances.filter((i) => i.id !== createdInstance!.id)
-          await this.store.save()
+          try {
+            createdInstance.versionId = createdInstance.versionId || options.mcVersion
+            createdInstance.loader = { type: 'vanilla' }
+            createdInstance.updatedAt = Date.now()
+            await this.store.save()
+            appEvents.emitBamboo({ type: 'instances-changed' })
+          } catch (saveError) {
+            console.error('[install] failed to persist recovery instance', saveError)
+          }
         }
         throw new Error(friendlyError(error))
       }
@@ -666,6 +793,7 @@ export class MinecraftService {
     loaderType: LoaderType
     loaderVersion: string
     versionId: string
+    instanceDir?: string
   }): Promise<Instance> {
     return this.createInstanceRecord(input)
   }
@@ -676,6 +804,7 @@ export class MinecraftService {
     loader: LoaderType
     loaderVersion?: string
     versionId: string
+    instanceDir?: string
   }): Promise<Instance> {
     if (!(await exists(this.store.paths.versions))) throw new Error('游戏资源目录不可用。')
     const instance = await this.createInstanceRecord({
@@ -684,6 +813,7 @@ export class MinecraftService {
       loaderType: input.loader,
       loaderVersion: input.loaderVersion ?? '',
       versionId: input.versionId,
+      instanceDir: input.instanceDir,
     })
     appEvents.emitBamboo({ type: 'instances-changed' })
     return instance
@@ -695,10 +825,28 @@ export class MinecraftService {
     loaderType: LoaderType
     loaderVersion: string
     versionId: string
+    instanceDir?: string
   }): Promise<Instance> {
     const id = newId('inst_').slice(0, 20)
     const dirName = `${slugify(input.name, 'instance')}-${id.slice(-6)}`
-    const gameDir = path.join(this.store.paths.instances, dirName)
+    const requestedDir = (input.instanceDir || this.store.settings.defaultInstanceDir || '').trim()
+    if (requestedDir && !path.isAbsolute(requestedDir)) {
+      throw new Error('实例保存位置必须是绝对路径。')
+    }
+    const baseDir = path.resolve(requestedDir || this.store.paths.instances)
+    const forbidden = [this.store.paths.versions, this.store.paths.shared]
+    if (forbidden.some((dir) => baseDir === dir || baseDir.startsWith(dir + path.sep))) {
+      throw new Error('实例保存位置不能是游戏版本或共享资源目录。')
+    }
+    try {
+      await ensureDir(baseDir)
+      const probe = path.join(baseDir, `.bamboo-write-${process.pid}`)
+      await fs.writeFile(probe, 'bamboo')
+      await fs.rm(probe, { force: true })
+    } catch (error) {
+      throw new Error(`实例保存位置不可写：${friendlyError(error)}`)
+    }
+    const gameDir = path.join(baseDir, dirName)
     for (const sub of ['mods', 'resourcepacks', 'shaderpacks', 'saves', 'config', 'logs', 'crash-reports']) {
       await ensureDir(path.join(gameDir, sub))
     }
@@ -729,9 +877,16 @@ export class MinecraftService {
       autoInstallJava: true,
       jvmProfile: this.store.settings.defaultJvmProfile,
     }
+    const previousActive = this.store.state.activeInstanceId
     this.store.state.instances.unshift(instance)
     this.store.state.activeInstanceId = instance.id
-    await this.store.save()
+    try {
+      await this.store.save()
+    } catch (error) {
+      this.store.state.instances = this.store.state.instances.filter((item) => item.id !== instance.id)
+      this.store.state.activeInstanceId = previousActive
+      throw new Error(`实例配置写入失败：${friendlyError(error)}`)
+    }
     return instance
   }
 

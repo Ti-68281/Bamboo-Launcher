@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoDownloadJava: true,
   autoScanJava: true,
   autoCheckUpdate: true,
+  defaultInstanceDir: '',
   microsoftClientId: '',
   curseForgeEnabled: false,
   showPlayTimeInTitle: true,
@@ -198,13 +199,16 @@ export class AppStore {
     const snapshot = JSON.stringify(this.state, null, 2)
     const file = path.join(this.paths.dataRoot, 'bamboo.json')
     const temp = file + '.tmp'
-    this.saveChain = this.saveChain.then(async () => {
+    const run = this.saveChain.then(async () => {
       await fs.writeFile(temp, snapshot, 'utf8')
       await fs.rename(temp, file)
-    }).catch((error) => {
-      console.error('[store] save failed', error)
     })
-    return this.saveChain
+    // Keep the chain usable after a failure, but let the caller see the error.
+    this.saveChain = run.catch(() => undefined)
+    return run.catch((error) => {
+      console.error('[store] save failed', error)
+      throw error
+    })
   }
 
   async update(mutator: (state: StoredState) => void): Promise<void> {

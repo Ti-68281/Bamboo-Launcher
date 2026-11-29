@@ -202,6 +202,27 @@
 
 > 更新下载/安装未做端到端验证：仓库当前没有发布资产，且不能为了测试伪造线上 release。检查逻辑、更新 UI 与下载代码路径已分别验证。
 
+### 6.3 v1.0.2 安装与可读性验证
+
+| 检查 | 结果 |
+| --- | --- |
+| 全新数据 + 1.8.9 原版安装 | 19 秒完成；进度无回退；实例写入自定义目录 |
+| 1.20.1 原版安装 | 修复前会在 72% 停留超过 4 分钟并失败重试；修复后 63 秒完成，进度无回退 |
+| 安装期间界面响应 | 持续通过 CDP 调用主进程，无冻结 |
+| 自定义实例目录 | `gameDir` 落在 `.bamboo-102-instances`，重启后仍可读取 |
+| 冷启动默认页 | 重启后标题为 `Bamboo · 首页` |
+| 加载器失败 | 用无效 Forge 版本测试：Job 成功，实例保留为 1.20.1 原版，可启动 |
+| 已安装但无实例 | 删除实例记录后，`hasInstance=false`；补建安装成功生成新实例 |
+| 侧栏收起 | 232→96px 期间导航图标 x=26、Logo x=18、头像 x=24 保持不变（无横向抖动） |
+| 字号码 | 皮肤说明、检查项、安装路径等提升到 11px 以上；关键标签 12px 以上 |
+| 工程规范 | 根目录新增 `AGENTS.md`，包含六条长期维护规矩与本项目安装不变量 |
+| 最终 1.0.2 包 | `app.asar` 2.58 MB；zip 130,988,129 字节 / 78 个文件；SHA-256 `a21efbc…d09e7f` |
+| 最终 1.0.2 启动 | 窗口标题 `Bamboo · 首页`、`appVersion=1.0.2`、`CompanyName=Ti68281`、更新源 `github` |
+
+![v1.0.2 下载页](screens/downloads.png)
+
+> 1.20.1 首次失败属于旧进度映射在子任务 total 扩张时提前触顶并卡住；现已改为按 version / libraries / assets 分组加权计算，并在服务层与 JobManager 双重单调钳制。
+
 ## 7. 未完成 / 未验证项
 
 | 项 | 状态 | 原因 |
@@ -231,6 +252,9 @@
 | 侧栏动画测量 | [evidence/ui-transition2.log](evidence/ui-transition2.log) |
 | 启动进度预览 | [evidence/launch-preview.log](evidence/launch-preview.log) |
 | UI 全页截图 | [screens/](screens/)、`scripts/capture-ui.mjs` |
-| 便携版 | `release/Bamboo-Portable/`、`release/Bamboo-Portable-1.0.1.zip` |
+| v1.0.2 安装 / 自定义目录 / 修复 | [evidence/install-102-check.log](evidence/install-102-check.log)、[install-1201b-check.log](evidence/install-1201b-check.log)、[default-dir-check.log](evidence/default-dir-check.log)、[repair-102-check.log](evidence/repair-102-check.log) |
+| v1.0.2 加载器失败保留实例 | [evidence/loader-fail-check.log](evidence/loader-fail-check.log) |
+| 便携版 | `release/Bamboo-Portable/`、`release/Bamboo-Portable-1.0.2.zip` |
+| 最终 1.0.2 启动 | [evidence/packaged-102-check.log](evidence/packaged-102-check.log)、[evidence/package-102.log](evidence/package-102.log) |
 
 > 完整测试数据目录 `.bamboo-*` 不属于发布物；交付 zip 中只包含 Electron 运行时、`app.asar`、图标与 `README.txt`。

@@ -105,6 +105,7 @@ export interface AppSettings {
   autoDownloadJava: boolean
   autoScanJava: boolean
   autoCheckUpdate: boolean
+  defaultInstanceDir: string
   microsoftClientId: string
   curseForgeEnabled: boolean
   showPlayTimeInTitle: boolean
@@ -138,6 +139,7 @@ export interface GameVersionInfo {
   releaseTime: string
   url: string
   installed: boolean
+  hasInstance: boolean
 }
 
 export interface LoaderVersionOption {
@@ -376,6 +378,7 @@ export interface InstallGameOptions {
   instanceName?: string
   createInstance?: boolean
   javaPath?: string
+  instanceDir?: string
 }
 
 export interface InstallLoaderOptions {
@@ -436,6 +439,7 @@ export interface CreateInstanceInput {
   loader: LoaderType
   loaderVersion?: string
   icon?: string
+  instanceDir?: string
 }
 
 export interface UpdateInstancePatch {

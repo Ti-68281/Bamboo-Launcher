@@ -53,7 +53,7 @@ export function Sidebar() {
   const updateSettings = useBamboo((s) => s.updateSettings)
   const openAccount = useBamboo((s) => s.setAccountModalOpen)
   const account = useCurrentAccount()
-  const appVersion = useBamboo((s) => s.bootstrap?.appVersion ?? '1.0.1')
+  const appVersion = useBamboo((s) => s.bootstrap?.appVersion ?? '1.0.2')
   const [compact, setCompact] = useState(compactSetting)
 
   useEffect(() => {

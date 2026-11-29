@@ -1,4 +1,4 @@
-Bamboo 竹启动器 1.0.1（便携版）
+Bamboo 竹启动器 1.0.2（便携版）
 
 启动：双击 Bamboo.exe
 数据目录：%APPDATA%\Bamboo\data

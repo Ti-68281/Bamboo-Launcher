@@ -617,18 +617,14 @@ kbd {
   border-right: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(8, 19, 13, 0.44), rgba(8, 18, 12, 0.26));
   backdrop-filter: blur(30px) saturate(1.1);
-  transition:
-    width 0.52s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.52s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.52s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   will-change: width;
   user-select: none;
 }
 
 .sidebar.compact {
-  width: 88px;
-  padding-left: 10px;
-  padding-right: 10px;
+  width: 96px;
 }
 
 .sidebar-brand {
@@ -739,7 +735,6 @@ kbd {
 .sidebar.compact .sidebar-brand {
   justify-content: flex-start;
   gap: 0;
-  padding-left: 8px;
   padding-bottom: 18px;
 }
 
@@ -762,6 +757,7 @@ kbd {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding-right: 2px;
 }
 
@@ -870,7 +866,7 @@ kbd {
   width: 100%;
   margin-left: 0;
   margin-right: 0;
-  padding: 0 16px;
+  padding: 0 12px;
   height: 44px;
 }
 
@@ -1033,7 +1029,7 @@ kbd {
 .sidebar.compact .sidebar-account {
   justify-content: flex-start;
   gap: 0;
-  padding: 9px 7px 9px 13px;
+  padding: 9px;
 }
 
 .sidebar.compact .sidebar-bottom {
@@ -1041,7 +1037,7 @@ kbd {
 }
 
 .sidebar.compact .sidebar-nav {
-  padding-right: 0;
+  padding-right: 2px;
 }
 
 /* ==========================================================================

@@ -31,7 +31,9 @@ export class JobManager {
       id: job.id,
       report: (progress, detail, options) => {
         if (job.status !== 'running') return
-        job.progress = Math.max(0, Math.min(100, Math.round(progress * 10) / 10))
+        const next = Math.max(0, Math.min(100, Math.round(progress * 10) / 10))
+        // Never show a backward-moving install bar to the user.
+        job.progress = Math.max(job.progress, next)
         job.detail = detail
         job.indeterminate = options?.indeterminate ?? false
         this.emit(job)
@@ -83,7 +85,7 @@ export class JobManager {
     const last = this.lastEmit.get(job.id) ?? 0
     // Minecraft installs can produce hundreds of progress callbacks per second.
     // Throttle IPC so the renderer stays responsive and never gets flooded.
-    if (!force && now - last < 120) return
+    if (!force && now - last < 180) return
     this.lastEmit.set(job.id, now)
     appEvents.emitBamboo({ type: 'job', payload: structuredClone(job) })
   }

@@ -5622,9 +5622,7 @@
 
 @media (max-width: 900px) {
   .sidebar {
-    width: 88px;
-    padding-left: 10px;
-    padding-right: 10px;
+    width: 96px;
   }
 
   .sidebar .brand-type,
@@ -6253,3 +6251,160 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ==========================================================================
+   v1.0.2 · readable typography floor + custom instance path
+   ========================================================================== */
+
+.path-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.path-picker .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.path-picker .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.install-panel .inline-notice {
+  margin: 0 0 12px;
+}
+
+.page p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.page small {
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.page .field > span {
+  font-size: 11.5px;
+}
+
+.page .range-labels,
+.range-labels {
+  font-size: 10px;
+}
+
+.install-checks span {
+  font-size: 10.5px;
+}
+
+.version-type-label {
+  font-size: 10px;
+}
+
+.install-location,
+.install-location button {
+  font-size: 10px;
+}
+
+.job-shelf-title {
+  font-size: 11px;
+}
+
+.job-shelf-count,
+.job-percent {
+  font-size: 10px;
+}
+
+.job-title {
+  font-size: 11px;
+}
+
+.job-detail {
+  font-size: 10px;
+}
+
+.badge {
+  font-size: 10px;
+}
+
+.sidebar-footer {
+  font-size: 10px;
+}
+
+.home-date {
+  font-size: 10px;
+}
+
+.hero-status {
+  font-size: 10.5px;
+}
+
+.quick-copy small {
+  font-size: 10.5px;
+}
+
+.skin-upload-zone strong {
+  font-size: 13px;
+}
+
+.skin-upload-zone > span:last-child {
+  font-size: 11px;
+}
+
+.skin-model-row strong {
+  font-size: 12px;
+}
+
+.skin-model-row span {
+  font-size: 11px;
+}
+
+.skin-note-card h4,
+.skin-tips h4 {
+  font-size: 13px;
+}
+
+.skin-note-card p,
+.skin-tips p {
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.skin-note-checks span {
+  font-size: 11px;
+}
+
+.skin-stage-foot,
+.skin-stage-foot button,
+.skin-stage-foot span {
+  font-size: 11px;
+}
+
+.settings-card-head h2 {
+  font-size: 15px;
+}
+
+.settings-path {
+  width: 100%;
+  margin-top: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-path:hover {
+  color: var(--text-soft);
+  border-color: rgba(var(--accent-rgb), 0.24);
+}
+
+

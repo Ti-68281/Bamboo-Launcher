@@ -23,3 +23,6 @@ BambooData/
 .github-device.json
 
 .github-token
+
+.curlrc-bamboo
+.release-upload-url.txt

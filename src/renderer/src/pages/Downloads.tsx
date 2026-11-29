@@ -49,6 +49,7 @@ export function DownloadsPage() {
   const [loaderLoading, setLoaderLoading] = useState(false)
   const [loaderError, setLoaderError] = useState<string | null>(null)
   const [instanceName, setInstanceName] = useState('')
+  const [instanceDir, setInstanceDir] = useState(bootstrap?.settings.defaultInstanceDir ?? '')
   const [createInstance, setCreateInstance] = useState(true)
   const [job, setJob] = useState<JobProgress | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -116,6 +117,18 @@ export function DownloadsPage() {
     )
   }, [selected?.id])
 
+  useEffect(() => {
+    setInstanceDir(bootstrap?.settings.defaultInstanceDir ?? '')
+  }, [bootstrap?.settings.defaultInstanceDir])
+
+  async function chooseInstanceDir() {
+    const chosen = await window.bamboo.chooseDirectory(instanceDir || bootstrap?.dataRoot)
+    if (!chosen) return
+    setInstanceDir(chosen)
+    await updateSettings({ defaultInstanceDir: chosen })
+    addToast({ kind: 'success', title: '保存位置已更新', message: chosen })
+  }
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return versions.filter((version) => {
@@ -140,6 +153,7 @@ export function DownloadsPage() {
       loader,
       loaderVersion: loader === 'vanilla' ? undefined : loaderVersion,
       instanceName: createInstance ? instanceName || `Minecraft ${selected.id}` : undefined,
+      instanceDir: createInstance ? instanceDir.trim() || undefined : undefined,
       createInstance,
     }
     try {
@@ -253,7 +267,11 @@ export function DownloadsPage() {
                       <strong>
                         {version.id}
                         {version.id === latestRelease?.id && <Badge tone="green">最新</Badge>}
-                        {version.installed && <Badge tone="blue">已安装</Badge>}
+                        {version.installed && (
+                          <Badge tone={version.hasInstance ? 'blue' : 'amber'}>
+                            {version.hasInstance ? '已安装' : '缺少实例'}
+                          </Badge>
+                        )}
                       </strong>
                       <small>{formatDate(Date.parse(version.releaseTime))} 发布</small>
                     </span>
@@ -297,8 +315,18 @@ export function DownloadsPage() {
                     {selected.type === 'release' ? '正式版' : '快照'} · {formatDate(Date.parse(selected.releaseTime))}
                   </small>
                 </div>
-                {selected.installed && <Badge tone="blue">已有文件</Badge>}
+                {selected.installed && (
+                  <Badge tone={selected.hasInstance ? 'blue' : 'amber'}>
+                    {selected.hasInstance ? '已有文件' : '缺少实例'}
+                  </Badge>
+                )}
               </div>
+
+              {selected.installed && !selected.hasInstance && (
+                <InlineNotice tone="warning" title="版本文件已存在，但还没有实例">
+                  点击安装即可复用已有文件并补建实例，不会重新下载整个核心。
+                </InlineNotice>
+              )}
 
               <label className="field">
                 <span>实例名称</span>
@@ -310,6 +338,22 @@ export function DownloadsPage() {
                   onChange={(event) => setInstanceName(event.target.value)}
                 />
               </label>
+
+              <div className="field">
+                <span>实例保存位置</span>
+                <div className="path-picker">
+                  <input
+                    className="input"
+                    value={instanceDir}
+                    placeholder="默认：数据目录 / instances"
+                    disabled={!createInstance}
+                    onChange={(event) => setInstanceDir(event.target.value)}
+                  />
+                  <button type="button" className="btn btn-ghost small" disabled={!createInstance} onClick={() => void chooseInstanceDir()}>
+                    <FolderOpen size={14} /> 选择
+                  </button>
+                </div>
+              </div>
 
               <div className="field">
                 <span>模组加载器</span>
@@ -383,7 +427,8 @@ export function DownloadsPage() {
                   </>
                 ) : (
                   <>
-                    <HardDriveDownload size={17} /> 安装{loader !== 'vanilla' ? ` · ${loaderLabel({ type: loader })}` : ''}
+                    <HardDriveDownload size={17} /> {selected.installed && !selected.hasInstance ? '补建实例' : '安装'}
+                    {loader !== 'vanilla' ? ` · ${loaderLabel({ type: loader })}` : ''}
                     <ArrowRight size={16} />
                   </>
                 )}

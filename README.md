@@ -1,6 +1,6 @@
 # Bamboo · 竹启动器
 
-> 把世界，种成一片竹林。 · v1.0.1
+> 把世界，种成一片竹林。 · v1.0.2
 
 Bamboo 是一款面向 Minecraft Java 版的桌面启动器：竹青毛玻璃界面、离线 / Microsoft 账户、游戏与加载器安装、Modrinth / CurseForge 模组、拖入整合包、本地联机、Java 管理、多实例、崩溃分析、游玩统计与自动更新检查。
 
@@ -17,6 +17,8 @@ Bamboo 是一款面向 Minecraft Java 版的桌面启动器：竹青毛玻璃界
 | 一键加载器 | 已实现 | Fabric、Forge、Quilt、NeoForge、LiteLoader；自动匹配 Java |
 | 快速启动 | 已实现 | 启动前检查文件与 Java；G1 调优预设；窗口就绪时间约 2–3 秒（1.8.9 实测） |
 | 多实例 | 已实现 | 每个实例独立 gameDir、模组、存档、Java、内存、分辨率与 JVM 参数 |
+| 自定义实例位置 | 已实现 | 下载页可为单个实例选择目录；设置页可设置默认位置；路径会校验绝对路径与可写性 |
+| 下载恢复 | 已实现 | 核心下载失败自动重试；加载器失败保留可启动的原版实例；已安装缺少实例可一键补建 |
 | Mod 搜索 / 下载 / 安装 | 已实现 | Modrinth 开箱即用；CurseForge 需 API Key；递归安装必需前置 |
 | 拖入整合包 | 已实现 | Modrinth `.mrpack`、CurseForge、MultiMC / Prism；自动创建实例 |
 | 本地联机 | 已实现 | LAN 广播发现、日志端口识别、本机地址分享、UPnP TCP 映射 |
@@ -44,7 +46,7 @@ Bamboo 是一款面向 Minecraft Java 版的桌面启动器：竹青毛玻璃界
 
 ### 使用便携版
 
-1. 解压 `release/Bamboo-Portable-1.0.1.zip`。
+1. 解压 `release/Bamboo-Portable-1.0.2.zip`（版本 1.0.2）。
 2. 双击 `Bamboo.exe`。
 3. 点击左下角账户卡片，创建离线账户，或配置 Microsoft 登录。
 4. 前往「下载」安装游戏。首次会下载核心、资源与运行库。
@@ -57,7 +59,8 @@ Bamboo 是一款面向 Minecraft Java 版的桌面启动器：竹青毛玻璃界
 
 - 启动器默认在启动后自动检查更新，可在「设置 → 关于 / 更新」中关闭。
 - 依次查询 [GitHub Releases](https://github.com/Ti-68281/Bamboo-Launcher/releases)、仓库 `main` 分支的 `package.json`，以及官网 `version.json` / `update.json`（不存在时解析下载页版本）。更新检查使用 Electron 的 `net.fetch`，兼容系统代理。
-- 当前已发布 [v1.0.1](https://github.com/Ti-68281/Bamboo-Launcher/releases/tag/v1.0.1)。
+- 当前已发布 [v1.0.2](https://github.com/Ti-68281/Bamboo-Launcher/releases/tag/v1.0.2)。
+- 从旧版本升级后，若「下载」页出现“缺少实例”，点击安装即可复用已下载文件并补建实例。
 - 发现新版本后会在设置页显示版本号与来源；若发布资产包含 Windows `.exe` / `.zip`，可直接下载到数据目录的 `cache/updates`。
 - 下载完成后需要在关闭 Bamboo 的情况下运行安装包或替换便携版文件，启动器不会静默覆盖正在运行的自身文件。
 
@@ -93,7 +96,8 @@ pnpm package:dir          # electron-builder 目录包（可选）
 - 用 `@electron/asar` 生成 `resources/app.asar`；
 - 复制 Electron 运行时；
 - 用 `rcedit` 写入图标与版本信息（若 `.tools/winCodeSign` 不存在则跳过）；
-- 使用 `7zip-bin` 生成 `Bamboo-Portable-1.0.1.zip`。
+- 使用 `7zip-bin` 生成 `Bamboo-Portable-1.0.2.zip`。
+- 详细工程约束见根目录 [AGENTS.md](AGENTS.md)。
 
 ## 首次配置
 
@@ -268,6 +272,17 @@ pnpm dev
 官网：[bamboo.xbkjz.icu](https://bamboo.xbkjz.icu/) · GitHub：[Ti-68281/Bamboo-Launcher](https://github.com/Ti-68281/Bamboo-Launcher)
 
 © 2026 Ti68281
+
+## 1.0.2 更新摘要
+
+- 修复安装过程中进度倒退、长时间停在 72%、界面卡死和实例创建失败。
+- 核心下载完成后立即创建实例；加载器安装失败仍保留可启动的原版实例。
+- 已安装但无实例的版本会显示“缺少实例”，可在下载页补建，无需重下核心。
+- 下载页和设置页均可选择实例保存位置，默认位置会被记住。
+- 皮肤页、设置页等说明文字统一提高字号，低于 11px 的正文被清除。
+- 修复侧栏展开/收起时 Logo、图标和头像横向抖动。
+- 冷启动固定进入首页。
+- 更新版本号到 1.0.2。
 
 ## 已知限制
 

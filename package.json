@@ -1,6 +1,6 @@
 {
   "name": "bamboo-launcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Bamboo 竹启动器 — 简洁、通透、丝滑的 Minecraft Java 版启动器",
   "main": "./out/main/index.js",
   "author": "Ti68281",

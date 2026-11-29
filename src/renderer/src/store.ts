@@ -56,28 +56,8 @@ export interface BambooState {
   setLanWorlds: (worlds: LanWorld[]) => void
 }
 
-const PAGE_KEY = 'bamboo:page'
-const ALLOWED_PAGES: PageId[] = [
-  'home',
-  'instances',
-  'downloads',
-  'mods',
-  'modpacks',
-  'multiplayer',
-  'skins',
-  'stats',
-  'java',
-  'crash',
-  'settings',
-]
-
 function initialPage(): PageId {
-  try {
-    const saved = localStorage.getItem(PAGE_KEY) as PageId | null
-    if (saved && ALLOWED_PAGES.includes(saved)) return saved
-  } catch {
-    // localStorage can be unavailable in hardened environments.
-  }
+  // A cold start always lands on the dashboard. Do not restore the last page.
   return 'home'
 }
 
@@ -181,11 +161,6 @@ export const useBamboo = create<BambooState>((set, get) => ({
   setPage: (page) => {
     const bootstrap = get().bootstrap
     if (bootstrap && !isPageVisible(bootstrap, page)) return
-    try {
-      localStorage.setItem(PAGE_KEY, page)
-    } catch {
-      // Ignore storage errors.
-    }
     set({ page })
   },
 

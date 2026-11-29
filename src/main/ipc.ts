@@ -104,6 +104,7 @@ export function registerIpcHandlers(services: AppServices): void {
       'autoDownloadJava',
       'autoScanJava',
       'autoCheckUpdate',
+      'defaultInstanceDir',
       'microsoftClientId',
       'curseForgeEnabled',
       'showPlayTimeInTitle',
@@ -161,6 +162,7 @@ export function registerIpcHandlers(services: AppServices): void {
       loader: input.loader,
       loaderVersion: input.loaderVersion,
       versionId: await resolveVersionId(store, input),
+      instanceDir: input.instanceDir,
     })
     store.state.activeInstanceId = instance.id
     await store.save()

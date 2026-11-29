@@ -71,12 +71,27 @@ export function SettingsPage() {
   const [showMsGuide, setShowMsGuide] = useState(false)
   const [memory, setMemory] = useState(settings?.defaultMemoryMb ?? 4096)
   const [concurrency, setConcurrency] = useState(settings?.downloadConcurrency ?? 12)
+  const [instanceDir, setInstanceDir] = useState(settings?.defaultInstanceDir ?? '')
 
   useEffect(() => {
     setMsClientId(settings?.microsoftClientId ?? '')
     setMemory(settings?.defaultMemoryMb ?? 4096)
     setConcurrency(settings?.downloadConcurrency ?? 12)
-  }, [settings?.microsoftClientId, settings?.defaultMemoryMb, settings?.downloadConcurrency])
+    setInstanceDir(settings?.defaultInstanceDir ?? '')
+  }, [
+    settings?.microsoftClientId,
+    settings?.defaultMemoryMb,
+    settings?.downloadConcurrency,
+    settings?.defaultInstanceDir,
+  ])
+
+  async function chooseDefaultInstanceDir() {
+    const chosen = await window.bamboo.chooseDirectory(instanceDir || settings?.dataRoot)
+    if (!chosen) return
+    setInstanceDir(chosen)
+    await updateSettings({ defaultInstanceDir: chosen })
+    addToast({ kind: 'success', title: '默认实例位置已更新', message: chosen })
+  }
 
   if (!settings) return null
 
@@ -293,6 +308,23 @@ export function SettingsPage() {
                 ]}
               />
             </div>
+            <div className="settings-row">
+              <div>
+                <strong>默认实例位置</strong>
+                <span>新实例将保存到这里；留空使用数据目录下的 instances。</span>
+              </div>
+              <button className="btn btn-ghost small" type="button" onClick={() => void chooseDefaultInstanceDir()}>
+                <FolderOpen size={14} /> 选择
+              </button>
+            </div>
+            <button
+              type="button"
+              className="settings-path"
+              title={instanceDir || `${settings.dataRoot}\\instances`}
+              onClick={() => void chooseDefaultInstanceDir()}
+            >
+              {instanceDir || `${settings.dataRoot}\\instances`}
+            </button>
           </section>
         </div>
 
