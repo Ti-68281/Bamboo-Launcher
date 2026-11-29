@@ -269,7 +269,7 @@ pnpm dev
 - Ti68281@xbkjz.icu
 - xiaobao@xbkjz.cn
 
-官网：[bamboo.xbyxz.icu](https://bamboo.xbyxz.icu/) · GitHub：[Ti-68281/Bamboo-Launcher](https://github.com/Ti-68281/Bamboo-Launcher)
+官网：[bamboo.xbyxz.cn](https://bamboo.xbyxz.cn/) · GitHub：[Ti-68281/Bamboo-Launcher](https://github.com/Ti-68281/Bamboo-Launcher)
 
 © 2026 Ti68281
 
